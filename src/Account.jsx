@@ -21,15 +21,28 @@ import {
   runTransaction,
 } from "firebase/firestore/lite";
 import { firebaseApp } from "./firebase";
-import { initial, valid } from "./data";
+import { initial, valid, loadPlan } from "./data";
 import { LogOut, Cloud } from "lucide-react";
 
 const auth = firebaseApp && getAuth(firebaseApp);
 const store = firebaseApp && getFirestore(firebaseApp);
 const Session = createContext(null);
-const guest = "job-prep-v1";
-function local() {
-  return JSON.parse(localStorage.getItem(guest));
+function restorePlan(data) {
+  const clean = loadPlan(data);
+  if (clean === data) return data;
+  const changed = ["tasks", "design", "projects"].some(
+    (key) => clean[key].length !== data[key].length,
+  );
+  if (
+    changed &&
+    (clean.routineEnabled || Object.keys(data.messages).length) &&
+    !confirm(
+      "Remove untouched starter tasks, design topics and projects? Your edits, completed work and personal entries will stay. Cancel to keep the full plan.",
+    )
+  ) {
+    return { ...data, planVersion: 2 };
+  }
+  return clean;
 }
 function message(err) {
   if (
@@ -193,29 +206,19 @@ function Workspace({ user, error, report, children }) {
           )
         ) {
           version.current = pending.revision;
-          set(JSON.parse(pending.payload));
+          set(restorePlan(JSON.parse(pending.payload)));
           return;
         }
         localStorage.removeItem(cache);
         if (remote) {
-          set(JSON.parse(remote.payload));
+          set(restorePlan(JSON.parse(remote.payload)));
           mark("Synced");
           return;
         }
-        const current = local();
-        const importLocal =
-          current &&
-          valid(current) &&
-          confirm(
-            "New PrepSprint account. Copy this browser’s local plan" +
-              (current.sample ? " (including sample data)" : "") +
-              " to your account? Cancel to start a fresh cloud plan.",
-          );
-        set(
-          importLocal
-            ? current
-            : { ...initial(), name: user.displayName?.split(" ")[0] || "" },
-        );
+        set({
+          ...initial(),
+          name: user.displayName?.trim().split(/\s+/)[0] || "",
+        });
       })
       .catch((e) => {
         if (active)

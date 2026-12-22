@@ -1,4 +1,4 @@
-import { plan, areas } from "./plan";
+import { plan, areas } from "./plan.js";
 export const date = (offset = 0) => {
   let d = new Date();
   d.setDate(d.getDate() + offset);
@@ -137,22 +137,23 @@ export const defaults = (k) =>
               : "",
     ]),
   );
-export function initial(sample = false) {
-  const db = {
-    sample,
-    name: sample ? "Alex" : "",
+export function initial() {
+  return {
+    planVersion: 2,
+    name: "",
     theme: "Light",
-    start: date(sample ? -39 : 0),
+    start: date(),
     goals: [2, 5, 5, 30],
     daily: {},
     messages: {},
+    routineEnabled: false,
+    ...Object.fromEntries(Object.keys(schemas).map((key) => [key, []])),
+  };
+}
+
+export function template() {
+  return {
     tasks: plan(),
-    dsa: [],
-    jobs: [],
-    oss: [],
-    stories: [],
-    mocks: [],
-    speech: [],
     design: [
       "URL shortener",
       "Notification system",
@@ -189,49 +190,28 @@ export function initial(sample = false) {
       ).map((title) => ({ title, done: false })),
     })),
   };
-  if (!sample) return db;
-  db.tasks.forEach((t) => (t.done = t.id < 53));
-  let i = 0;
-  for (const [w, n] of [8, 12, 9, 16, 13, 10].entries())
-    for (let j = 0; j < n; j++, i++)
-      db.dsa.push({
-        ...defaults("dsa"),
-        id: i,
-        title:
-          [
-            "Two Sum",
-            "Valid Anagram",
-            "Invert Binary Tree",
-            "Clone Graph",
-            "Climbing Stairs",
-          ][i] || "Practice problem " + (i + 1),
-        topic:
-          topics[
-            i < 5 ? i : i < 26 ? 0 : i < 41 ? 1 : i < 53 ? 2 : i < 62 ? 3 : 4
-          ],
-        difficulty: ["Medium", "Easy", "Medium", "Hard"][i % 4],
-        date: date(w * 7 - 39 + (j % Math.min(7, 40 - w * 7))),
-      });
-  for (let [d, n] of [2, 4, 3, 7, 5, 8, 6, 10, 7, 9, 12, 8, 11, 14].entries())
-    for (let j = 0; j < n; j++)
-      db.jobs.push({
-        ...defaults("jobs"),
-        id: db.jobs.length,
-        company: "Company " + (db.jobs.length + 1),
-        role: "Backend Engineer",
-        status: db.jobs.length < 6 ? "Interview" : "Applied",
-        date: date(d - 13),
-      });
-  db.oss = ["nestjs/nest", "nodejs/node", "angular/angular"].map(
-    (repo, id) => ({ ...defaults("oss"), id, repo, status: "Merged" }),
-  );
-  for (let j = 1; j <= 12; j++) {
-    db.daily[date(-j)] = [true, true, true, true, true];
-    db.speech.push({ ...defaults("speech"), id: j, date: date(-j) });
-  }
-  db.daily[date()] = [true, true, false, false, false];
-  return db;
 }
+
+// Only the original built-in records have these numeric IDs and exact fields.
+export function loadPlan(data) {
+  if (data.planVersion === 2 || data.sample) return data;
+  const defaults = template();
+  const next = { ...data, planVersion: 2 };
+  for (const [key, rows] of Object.entries(defaults)) {
+    next[key] = data[key].filter(
+      (row) =>
+        !rows.some(
+          (seed) =>
+            seed.id === row.id && JSON.stringify(row) === JSON.stringify(seed),
+        ),
+    );
+  }
+  next.routineEnabled =
+    Object.keys(data.daily).length > 0 ||
+    Object.keys(schemas).some((key) => next[key].length > 0);
+  return next;
+}
+
 export function valid(o) {
   const record = (x) => x && typeof x === "object" && !Array.isArray(x);
   return (

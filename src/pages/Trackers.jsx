@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { dueFollowUp } from "../reminders";
-import { valid } from "../data";
+import { valid, template } from "../data";
 import { Account } from "../Account";
 import React, { useState } from "react";
 import {
@@ -19,7 +19,7 @@ import { breakdown } from "./Dashboard";
 export function Weekly() {
   const [params] = useSearchParams();
   const target = Number(params.get("week"));
-  const { week, db, save } = useApp(),
+  const { week, db, save, update } = useApp(),
     [w, set] = useState(targets[target - 1] ? target : week),
     [area, filter] = useState("All areas"),
     [status, choose] = useState(
@@ -40,6 +40,21 @@ export function Weekly() {
           values={{ week: w, area: areas.includes(area) ? area : areas[0] }}
         />
       </header>
+      {!db.tasks.length && (
+        <section className="toolbar">
+          <p>Add your own tasks or use the optional 12-week plan.</p>
+          <button
+            onClick={() => {
+              if (
+                confirm("Add 120 weekly tasks and enable the daily checklist?")
+              )
+                update({ tasks: template().tasks, routineEnabled: true });
+            }}
+          >
+            Load 12-week template
+          </button>
+        </section>
+      )}
       <div className="weeks">
         {targets.map((_, i) => (
           <button
@@ -413,7 +428,8 @@ export function Settings() {
     try {
       let obj = JSON.parse(await file.text());
       if (!valid(obj)) throw Error();
-      if (confirm("Replace current data with this backup?")) set(obj);
+      if (confirm("Replace current data with this backup?"))
+        set({ ...obj, planVersion: 2 });
     } catch {
       alert("Invalid PrepSprint backup.");
     }

@@ -275,64 +275,77 @@ export default function Dashboard() {
         </section>
       </div>
       <div className="pair">
-        {[tasks, routine].map((rows, i) => (
-          <section key={i} className="checklist">
-            <header>
+        {[tasks, routine].map((rows, i) =>
+          i && db.routineEnabled === false ? (
+            <section className="checklist" key={i}>
               <h2>
-                {i ? <ListChecks /> : <CalendarDays />}
-                {i ? "Today’s checklist" : "This week"}
-                <small>
-                  {i
-                    ? checks.filter(Boolean).length
-                    : tasks.filter((x) => x.done).length}
-                  /{rows.length}
-                </small>
+                <ListChecks />
+                Today’s checklist
               </h2>
-              {!i && (
-                <Link to="/plan">
-                  View plan <ArrowRight size={15} />
-                </Link>
-              )}
-            </header>
-            <Progress
-              value={i ? checks.filter(Boolean).length * 20 : pct(rows)}
-            />
-            {rows.slice(0, 5).map((t, j) => (
-              <header key={j}>
-                <Tick
-                  done={i ? checks[j] : t.done}
-                  onClick={() => {
-                    if (!i) return save("tasks", { ...t, done: !t.done });
-                    let a = [...(db.daily[date()] || [])];
-                    a[j] = !checks[j];
-                    update({ daily: { ...db.daily, [date()]: a } });
-                  }}
-                >
-                  {i ? t : t.title}
-                </Tick>
-                {i ? (
-                  <span>
-                    {
-                      [
-                        db.goals[0] + " problems",
-                        "60 min",
-                        db.goals[1] + " applications",
-                        "45 min",
-                        db.goals[3] + " min",
-                      ][j]
-                    }
-                  </span>
-                ) : (
-                  <small className={"c" + j}>{t.area}</small>
+              <p className="my-4">No daily routine set.</p>
+              <button onClick={() => update({ routineEnabled: true })}>
+                Enable daily checklist
+              </button>
+            </section>
+          ) : (
+            <section key={i} className="checklist">
+              <header>
+                <h2>
+                  {i ? <ListChecks /> : <CalendarDays />}
+                  {i ? "Today’s checklist" : "This week"}
+                  <small>
+                    {i
+                      ? checks.filter(Boolean).length
+                      : tasks.filter((x) => x.done).length}
+                    /{rows.length}
+                  </small>
+                </h2>
+                {!i && (
+                  <Link to="/plan">
+                    View plan <ArrowRight size={15} />
+                  </Link>
                 )}
               </header>
-            ))}
-            {!rows.length && <p>No tasks this week.</p>}
-            {!i && rows.length > 5 && (
-              <Link to="/plan">+ {rows.length - 5} more tasks</Link>
-            )}
-          </section>
-        ))}
+              <Progress
+                value={i ? checks.filter(Boolean).length * 20 : pct(rows)}
+              />
+              {rows.slice(0, 5).map((t, j) => (
+                <header key={j}>
+                  <Tick
+                    done={i ? checks[j] : t.done}
+                    onClick={() => {
+                      if (!i) return save("tasks", { ...t, done: !t.done });
+                      let a = [...(db.daily[date()] || [])];
+                      a[j] = !checks[j];
+                      update({ daily: { ...db.daily, [date()]: a } });
+                    }}
+                  >
+                    {i ? t : t.title}
+                  </Tick>
+                  {i ? (
+                    <span>
+                      {
+                        [
+                          db.goals[0] + " problems",
+                          "60 min",
+                          db.goals[1] + " applications",
+                          "45 min",
+                          db.goals[3] + " min",
+                        ][j]
+                      }
+                    </span>
+                  ) : (
+                    <small className={"c" + j}>{t.area}</small>
+                  )}
+                </header>
+              ))}
+              {!rows.length && <p>No tasks this week.</p>}
+              {!i && rows.length > 5 && (
+                <Link to="/plan">+ {rows.length - 5} more tasks</Link>
+              )}
+            </section>
+          ),
+        )}
       </div>
     </>
   );

@@ -10,6 +10,13 @@ export function dueFollowUp(row, today) {
 
 export function reminders(db, today, elapsed, hour, checks) {
   const result = [];
+  if (
+    db.routineEnabled === false &&
+    !db.tasks.length &&
+    !db.dsa.length &&
+    !db.jobs.length
+  )
+    return result;
   const add = (id, title, detail, to) => result.push({ id, title, detail, to });
   const active = elapsed >= 0 && elapsed < 84;
   const week = Math.floor(elapsed / 7) + 1;
@@ -99,7 +106,7 @@ export function reminders(db, today, elapsed, hour, checks) {
   }
   if (active && hour >= 18) {
     const left = checks.filter((x) => !x).length;
-    if (left)
+    if (left && db.routineEnabled !== false)
       add(
         "routine",
         "Today’s checklist · " + left + " left",
