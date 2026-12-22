@@ -7,6 +7,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: "firebase", test: /node_modules\/(firebase|@firebase)\// },
             {
               name: "charts",
               test: /node_modules\/(recharts|d3-|victory-|@reduxjs|react-redux)/,

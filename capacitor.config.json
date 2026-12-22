@@ -1,0 +1,11 @@
+{
+  "appId": "com.prepsprint.app",
+  "appName": "PrepSprint",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_notification",
+      "iconColor": "#584ee7"
+    }
+  }
+}

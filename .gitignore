@@ -3,3 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+.toolchain/
+artifacts/
+*.jks
+*.keystore
+google-services.json

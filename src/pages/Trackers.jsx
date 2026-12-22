@@ -1,5 +1,7 @@
-import {valid} from "../data";
-import {Account} from "../Account";
+import { useSearchParams } from "react-router-dom";
+import { dueFollowUp } from "../reminders";
+import { valid } from "../data";
+import { Account } from "../Account";
 import React, { useState } from "react";
 import {
   useApp,
@@ -15,10 +17,14 @@ import { areas, targets } from "../plan";
 import { date, diff, initial, schemas, stages } from "../data";
 import { breakdown } from "./Dashboard";
 export function Weekly() {
+  const [params] = useSearchParams();
+  const target = Number(params.get("week"));
   const { week, db, save } = useApp(),
-    [w, set] = useState(week),
+    [w, set] = useState(targets[target - 1] ? target : week),
     [area, filter] = useState("All areas"),
-    [status, choose] = useState("All statuses");
+    [status, choose] = useState(
+      params.has("pending") ? "Pending" : "All statuses",
+    );
   let rows = db.tasks.filter(
     (t) =>
       t.week === w &&
@@ -140,11 +146,9 @@ function Field({ kind, row, f }) {
     );
   return <span>{v}</span>;
 }
-const due = (r) =>
-  r.followUp &&
-  r.followUp <= date() &&
-  !["Offer", "Rejected"].includes(r.status);
+const due = (row) => dueFollowUp(row, date());
 export function Tracker({ kind, title }) {
+  const [params, setParams] = useSearchParams();
   const { db, solved, week, update, streak } = useApp(),
     [filters, set] = useState({}),
     [q, search] = useState(""),
@@ -158,9 +162,11 @@ export function Tracker({ kind, title }) {
     messages = db.messages[today] || 0;
   let rows = db[kind].filter(
     (x) =>
+      (!jobs || !params.has("due") || due(x)) &&
       Object.entries(filters).every(
         ([f, v]) => v.startsWith("All ") || x[f] === v,
-      ) && Object.values(x).join(" ").toLowerCase().includes(q.toLowerCase()),
+      ) &&
+      Object.values(x).join(" ").toLowerCase().includes(q.toLowerCase()),
   );
   if (jobs || dsa)
     rows.sort((a, b) =>
@@ -281,6 +287,14 @@ export function Tracker({ kind, title }) {
               value={q}
               onChange={(e) => search(e.target.value)}
             />
+            {jobs && (
+              <button
+                className={params.has("due") ? "primary" : ""}
+                onClick={() => setParams(params.has("due") ? {} : { due: "1" })}
+              >
+                {params.has("due") ? "Show all applications" : "Due follow-ups"}
+              </button>
+            )}
             {keys
               .filter(
                 (f) => Array.isArray(fields[f]) && (!board || f !== "status"),
@@ -407,7 +421,9 @@ export function Settings() {
   return (
     <>
       <h1>Settings</h1>
-      <section className="toolbar"><Account detailed /></section>
+      <section className="toolbar">
+        <Account detailed />
+      </section>
       <section className="grid sm:grid-cols-2 gap-5">
         <label>
           Name

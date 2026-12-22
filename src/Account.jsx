@@ -1,3 +1,4 @@
+import { android, googleLogin, scheduleAlerts } from "./native";
 import React, {
   createContext,
   useContext,
@@ -10,6 +11,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithCredential,
   signOut,
 } from "firebase/auth";
 import {
@@ -99,6 +101,7 @@ export function SessionProvider({ children }) {
     () =>
       auth
         ? onAuthStateChanged(auth, (u) => {
+            if (!u && android) scheduleAlerts(null).catch(() => {});
             identify(u);
             report("");
           })
@@ -113,7 +116,13 @@ export function SessionProvider({ children }) {
     wait(true);
     report("");
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      if (android) {
+        const { idToken } = await googleLogin();
+        await signInWithCredential(
+          auth,
+          GoogleAuthProvider.credential(idToken),
+        );
+      } else await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
       if (e.code !== "auth/popup-closed-by-user") report(message(e));
     } finally {
@@ -160,7 +169,8 @@ function Workspace({ user, error, report, children }) {
   const version = useRef(0),
     saved = useRef(null),
     queue = useRef(Promise.resolve()),
-    latest = useRef(null);
+    latest = useRef(null),
+    previousTheme = useRef(null);
   const cache = "prepsprint:" + user.uid;
   useEffect(() => {
     let active = true;
@@ -222,6 +232,8 @@ function Workspace({ user, error, report, children }) {
     if (!db) return;
     const payload = JSON.stringify(db);
 
+    const themeChanged = previousTheme.current !== db.theme;
+    previousTheme.current = db.theme;
     latest.current = payload;
     if (payload === saved.current && !localStorage.getItem(cache)) return;
     mark("Saving…");
@@ -229,7 +241,7 @@ function Workspace({ user, error, report, children }) {
       cache,
       JSON.stringify({ payload, revision: version.current }),
     );
-    const timer = setTimeout(() => {
+    const enqueueSave = () => {
       queue.current = queue.current
         .then(async () => {
           if (auth.currentUser?.uid !== user.uid) return;
@@ -261,11 +273,22 @@ function Workspace({ user, error, report, children }) {
                   (e.code || ""),
           );
         });
-    }, 350);
+    };
+    if (themeChanged) {
+      enqueueSave();
+      return;
+    }
+    const timer = setTimeout(enqueueSave, 350);
     return () => clearTimeout(timer);
   }, [db, ref, cache, user]);
-  const logout = () =>
-    signOut(auth).catch(() => report("Sign-out failed. Please retry."));
+  const logout = async () => {
+    // Give an in-flight preference save time to finish even on immediate logout.
+    await Promise.race([
+      queue.current,
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
+    await signOut(auth).catch(() => report("Sign-out failed. Please retry."));
+  };
   return (
     <Session.Provider value={{ db, set, user, status, logout }}>
       {error && (

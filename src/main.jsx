@@ -1,3 +1,6 @@
+import { android } from "./native";
+import { App as DeviceApp } from "@capacitor/app";
+import Notifications from "./Notifications";
 import { SessionProvider, Account, usePlan } from "./Account";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -44,7 +47,9 @@ const pages = [
   ["Settings", "/settings", Gear, <Settings />],
 ];
 function App() {
-  const { db, set } = usePlan();
+  const { db, set, user } = usePlan();
+  const profileName =
+    user.displayName?.trim() || db.name.trim() || user.email || "?";
   const [modal, show] = useState(),
     [menu, toggle] = useState(false),
     [now, time] = useState(new Date());
@@ -55,7 +60,8 @@ function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", db.theme === "Dark");
   }, [db]);
-  const path = useLocation().pathname,
+  const location = useLocation(),
+    path = location.pathname,
     elapsed = diff(date(), db.start),
     week = Math.max(1, Math.min(12, 1 + Math.floor(elapsed / 7))),
     days = Math.max(0, 84 - elapsed);
@@ -189,14 +195,19 @@ function App() {
               >
                 {db.theme === "Dark" ? <Sun /> : <Moon />}
               </button>
+              <Notifications />
               <Account />
-              <NavLink className="avatar" to="/settings">
-                {db.name.slice(0, 1).toUpperCase() || "JP"}
+              <NavLink
+                className="avatar"
+                to="/settings"
+                aria-label="Profile settings"
+              >
+                {Array.from(profileName)[0].toUpperCase()}
               </NavLink>
             </div>
           </header>
           <main>
-            <Routes>
+            <Routes key={location.key}>
               {pages.map(([name, url, , page]) => (
                 <Route
                   key={url}
@@ -215,6 +226,15 @@ function App() {
       {modal && <Editor {...modal} close={() => show(null)} />}
     </Context.Provider>
   );
+}
+if (android) {
+  document.documentElement.classList.add("android");
+  DeviceApp.addListener("backButton", ({ canGoBack }) => {
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog) dialog.querySelector("button[type=button]")?.click();
+    else if (canGoBack) window.history.back();
+    else DeviceApp.minimizeApp();
+  });
 }
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
