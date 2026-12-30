@@ -1,3 +1,4 @@
+import ClaudeConnect from "./ClaudeConnect";
 import { android, googleLogin, scheduleAlerts } from "./native";
 import React, {
   createContext,
@@ -168,6 +169,8 @@ export function SessionProvider({ children }) {
         </section>
       </div>
     );
+  if (new URLSearchParams(location.search).get("connect") === "claude")
+    return <ClaudeConnect user={user} />;
   return (
     <Workspace key={user.uid} {...{ user, error, report }}>
       {children}
@@ -231,6 +234,36 @@ function Workspace({ user, error, report, children }) {
       active = false;
     };
   }, [ref, attempt]);
+  // Fetch edits made by Claude when returning to an idle app.
+  useEffect(() => {
+    if (status !== "Synced") return;
+    let active = true;
+    async function reload() {
+      if (localStorage.getItem(cache) || document.querySelector("dialog[open]"))
+        return;
+      const remote = await getDoc(ref)
+        .then((s) => s.data())
+        .catch(() => null);
+      if (
+        !active ||
+        !remote ||
+        !Number.isInteger(remote.revision) ||
+        remote.revision <= version.current ||
+        localStorage.getItem(cache)
+      )
+        return;
+      const data = JSON.parse(remote.payload);
+      if (!valid(data)) return;
+      version.current = remote.revision;
+      saved.current = remote.payload;
+      set(data);
+    }
+    window.addEventListener("focus", reload);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", reload);
+    };
+  }, [status, cache, ref]);
   useEffect(() => {
     if (!db) return;
     const payload = JSON.stringify(db);

@@ -429,7 +429,7 @@ export function Settings() {
       let obj = JSON.parse(await file.text());
       if (!valid(obj)) throw Error();
       if (confirm("Replace current data with this backup?"))
-        set({ ...obj, planVersion: 2 });
+        set({ ...obj, planVersion: 2, claudeGrant: db.claudeGrant });
     } catch {
       alert("Invalid PrepSprint backup.");
     }
@@ -491,18 +491,32 @@ export function Settings() {
         ))}
       </section>
       <section className="entry">
-        <h2>Local data</h2>
+        <h2>Claude connector</h2>
         <p>
-          Saved in this browser. Export a backup before resetting or switching
-          devices.
+          Add this URL in Claude’s custom connector settings, then approve
+          access using your Google account.
         </p>
+        <code className="break-all">
+          https://prepsprint-gamma.vercel.app/api/mcp
+        </code>
+        {db.claudeGrant && (
+          <button onClick={() => update({ claudeGrant: null })}>
+            Disconnect Claude
+          </button>
+        )}
+      </section>
+      <section className="entry">
+        <h2>Backup and reset</h2>
+        <p>Export a backup before resetting or switching devices.</p>
         <div className="toolbar">
           <a
             className="primary"
             download={"prepsprint-" + date() + ".json"}
             href={
               "data:application/json;charset=utf-8," +
-              encodeURIComponent(JSON.stringify(db, null, 2))
+              encodeURIComponent(
+                JSON.stringify({ ...db, claudeGrant: undefined }, null, 2),
+              )
             }
           >
             Export JSON

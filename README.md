@@ -39,3 +39,14 @@ Keep the key backed up outside this repository. Update versionCode and versionNa
 ## Reminders
 
 On Android, turn on reminders in the notification bell and grant permission. Local reminders use the device time zone and the last plan loaded on this phone. They can fire around 6 PM while the app is closed. Reopen the app to refresh changes made on other devices. Signing out cancels scheduled reminders. The browser version uses browser notifications while the site is open. No push server is required.
+
+## Connect Claude.ai
+
+1. Open your plan once on https://prepsprint-gamma.vercel.app/ and confirm it has synced.
+2. In Claude’s connector settings, add a custom connector called PrepSprint with the remote URL `https://prepsprint-gamma.vercel.app/api/mcp`. Leave the OAuth client fields blank for automatic registration.
+3. Connect, sign in to the same Google account and approve access. This grants Claude permission to read, create, update and delete entries. To revoke it, use **Disconnect Claude** in PrepSprint Settings and wait for the change to sync.
+4. Ask Claude to list your tasks, make a week 2 study plan, mark a specific task complete or update job applications. Return to the app or reload to see changes. The connector never sends an application or contacts an employer.
+
+The remote server uses streamable HTTP, OAuth with PKCE, a Claude callback allowlist and the existing Firebase account permissions. One active grant per plan is supported. Encrypted access tokens expire after 50 minutes and refresh tokens rotate on use. The generated server-only key changes on each hosted build, so reconnect after a deployment. A persistent, high-entropy server-only `MCP_SECRET` of at least 32 characters can keep connections across builds. Never use a VITE_ prefix for it. Set `PREPSPRINT_READ_ONLY=1` on the server to limit access to dashboard and list tools.
+
+Run `npm test` to test tool behavior and OAuth with simulated data.

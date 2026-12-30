@@ -1,0 +1,6 @@
+{
+ "resource":"https://prepsprint-gamma.vercel.app/api/mcp",
+ "authorization_servers":["https://prepsprint-gamma.vercel.app"],
+ "scopes_supported":["prepsprint"],
+ "bearer_methods_supported":["header"]
+}

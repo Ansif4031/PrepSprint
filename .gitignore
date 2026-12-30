@@ -9,3 +9,5 @@ artifacts/
 *.jks
 *.keystore
 google-services.json
+
+/mcp/connector.key
